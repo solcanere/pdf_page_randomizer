@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f1f7">
-  <title>Page Weave</title>
+  <title>Page Weave · 页面编织</title>
   <style>
     :root { color-scheme: light; --ink:#2a2430; --muted:#756d7b; --line:#e0d9e5; --paper:#fffdfd; --purple:#705486; --purple-dark:#583e70; --pale:#eee7f2; }
     * { box-sizing:border-box }
@@ -17,6 +17,16 @@
     .intro { margin:0; max-width:620px; color:var(--muted) }
     .privacy { border:1px solid var(--line); border-radius:999px; padding:8px 12px; color:var(--muted); font-size:12px; white-space:nowrap }
     .privacy span { color:var(--purple); font-weight:700 }
+    .home { min-height:calc(100vh - 98px); display:grid; align-content:center; justify-items:center; text-align:center }
+    .home h1 { margin-bottom:12px }
+    .home .intro { margin:0 auto; }
+    .home-choices { display:grid; grid-template-columns:repeat(2,minmax(220px,1fr)); gap:18px; width:min(680px,100%); margin-top:34px }
+    .mode-card { min-height:180px; padding:26px 22px; border:1px solid var(--line); border-radius:14px; background:var(--paper); color:var(--ink); box-shadow:0 5px 24px #3022380a; text-align:left; cursor:pointer }
+    .mode-card:hover,.mode-card:focus-visible { border-color:var(--purple); background:#faf6fc; outline:2px solid #70548635 }
+    .mode-card strong { display:block; color:var(--purple-dark); font:500 25px Georgia,serif; margin-bottom:8px }
+    .mode-card span { display:block; color:var(--muted); font-size:14px }
+    .mode-back { margin-bottom:18px }
+    .app-mode[hidden],.home[hidden] { display:none }
     .panel { background:var(--paper); border:1px solid var(--line); border-radius:14px; box-shadow:0 5px 24px #3022380a }
     .upload-panel { padding:24px }
     .section-title { font:500 21px Georgia,serif; margin:0 0 4px }
@@ -58,9 +68,68 @@
     .controls .secondary { min-width:112px }
     .hint { color:var(--muted); font-size:12px; text-align:center; margin:11px 0 0 }
     .viewer[hidden] { display:none }
+    .creator { margin-bottom:22px; padding:24px }
+    .creator-toolbar,.editor-actions,.slide-nav { display:flex; align-items:center; gap:9px; flex-wrap:wrap }
+    .creator-toolbar { margin:16px 0; font-weight:650 }
+    .creator-toolbar #saveDeck,.creator-toolbar label[for="loadDeck"] { font-weight:400 }
+    .creator-layout { display:grid; grid-template-columns:minmax(0,1fr) 230px; gap:16px; align-items:start }
+    .slide-stage-wrap { background:#ebe6ee; border-radius:9px; padding:14px; min-width:0 }
+    #slideCanvas { display:block; width:100%; height:auto; aspect-ratio:16/9; background:#fff; box-shadow:0 5px 24px #121a1740; touch-action:none }
+    .slide-nav { justify-content:space-between; padding-top:12px; color:var(--muted); font-size:13px }
+    .inspector { display:flex; flex-direction:column; gap:10px; padding:14px; background:#f8f5fa; border:1px solid var(--line); border-radius:9px }
+    .inspector label { display:flex; flex-direction:column; gap:4px; color:var(--muted); font-size:12px; font-weight:600 }
+    .inspector input,.inspector textarea,.inspector select { width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink) }
+    .inspector textarea { min-height:88px; resize:vertical }
+    .inspector label { transition:opacity .15s ease }
+    .inspector label.disabled-option { opacity:.38 }
+    .inspector label.disabled-option input,.inspector label.disabled-option textarea,.inspector label.disabled-option select { cursor:not-allowed; background:#f0edf2; color:#89818e }
+    .color-palette { display:flex; flex-wrap:wrap; gap:7px; padding:3px 1px }
+    .color-swatch { width:28px; height:28px; padding:0; border:2px solid #fff; border-radius:6px; outline:1px solid var(--line); cursor:pointer }
+    .color-swatch[aria-pressed="true"] { outline:2px solid var(--purple-dark); outline-offset:2px }
+    .color-swatch:disabled { cursor:not-allowed; opacity:.65 }
+    .creator-status { min-height:20px; color:var(--muted); font-size:13px; margin:10px 0 0 }
+    .creator-note { color:var(--muted); font-size:13px; margin:0 }
+    .danger { color:#9a3e36 }
+    body.creating { overflow:hidden }
+    body.creating .shell { max-width:none; height:100dvh; padding:12px; display:flex; flex-direction:column; gap:10px }
+    body.creating .app-mode { flex:1; min-height:0; display:flex; flex-direction:column }
+    body.creating .app-mode[hidden] { display:none }
+    body.creating .mode-back { align-self:flex-start; margin:0 0 3px }
+    body.creating .creator { flex:1; min-height:0; margin:0; padding:14px 18px; display:flex; flex-direction:column }
+    body.creating .creator > .section-note { margin-bottom:8px }
+    body.creating .creator-toolbar { margin:7px 0 10px; flex:none }
+    body.creating .creator-layout { flex:1 1 auto; min-height:0; grid-template-columns:minmax(0,1fr) 230px; align-items:stretch; overflow:hidden }
+    body.creating .creator-layout > div { min-height:0; min-width:0; display:flex; flex-direction:column; overflow:hidden }
+    body.creating .slide-stage-wrap { flex:1 1 0; height:auto; min-height:0; min-width:0; display:grid; place-items:center; padding:10px; overflow:hidden }
+    body.creating #slideCanvas { width:min(100%, 1280px, calc(188vh - 622px)); height:auto; max-width:none; max-height:none; aspect-ratio:16/9; object-fit:contain }
+    body.creating .slide-nav { flex:none }
+    body.creating .inspector { align-self:start }
+    body.creating .creator-status { flex:none; margin:5px 0 0 }
+    @media(max-width:800px) {
+      body.creating .creator-layout { grid-template-columns:minmax(0,1fr) 205px }
+      body.creating .inspector { display:flex }
+      body.creating .creator-toolbar { gap:6px }
+    }
+    @media(max-width:600px) {
+      body.creating .shell { padding:7px; gap:6px }
+      body.creating .creator { padding:9px }
+      body.creating .creator-layout { grid-template-columns:minmax(0,1fr) 150px; gap:7px }
+      body.creating .inspector { padding:8px; gap:6px }
+      body.creating .inspector label { font-size:10px }
+      body.creating .creator-note { font-size:10px }
+      body.creating .slide-stage-wrap { padding:5px }
+      body.creating .slide-nav { font-size:10px; gap:3px }
+      body.creating .slide-nav .secondary { height:32px; padding:0 7px }
+      body.creating .creator-toolbar button,.creator-toolbar label { height:32px; padding:0 9px; font-size:12px }
+    }
+    @media(max-width:800px) { .creator-layout { grid-template-columns:1fr }.inspector { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) } }
+    @media(max-width:550px) { .inspector { grid-template-columns:1fr }.creator { padding:16px } }
     body.presenting { overflow:hidden }
     body.presenting .shell { max-width:none; height:100dvh; padding:12px; display:flex; flex-direction:column; gap:10px }
+    body.presenting .app-mode { flex:1; min-height:0; display:flex; flex-direction:column }
+    body.presenting .app-mode[hidden] { display:none }
     body.presenting header { display:none }
+    body.presenting .mode-back { display:none }
     body.presenting .upload-panel { display:none }
     body.presenting .viewer { flex:1; min-height:0; margin:0; padding:10px 14px; display:flex; flex-direction:column }
     body.presenting .viewer-top { margin-bottom:8px }
@@ -83,58 +152,360 @@
 </head>
 <body>
   <main class="shell">
-    <header>
-      <div>
-        <div class="eyebrow">A small presentation tool</div>
-        <h1>Page Weave</h1>
-        <p class="intro">Mix two or three PDFs into one surprising sequence. Set a seed to recreate an order, then move through the pages at your own pace.</p>
+    <section class="home" id="home">
+      <div class="eyebrow">轻量演示工具</div>
+      <h1>Page Weave</h1>
+      <p class="intro">制作分享页面，或将多份 PDF 混合，开启随机顺序的会议分享。</p>
+      <div class="home-choices">
+        <button class="mode-card" id="openCreate" type="button"><strong>创建页面</strong><span>制作横向演示文稿，添加文字和图片，然后下载为 PDF。</span></button>
+        <button class="mode-card" id="openShare" type="button"><strong>分享 PDF</strong><span>上传两到三份 PDF，打乱页面顺序，轮流分享。</span></button>
       </div>
-      <div class="privacy"><span>Private by design</span> · files stay in your browser</div>
-    </header>
+      <div class="privacy" style="margin-top:26px"><span>隐私优先</span> · 文件仅保留在浏览器中</div>
+    </section>
 
+    <section class="app-mode" id="createMode" hidden>
+    <button class="secondary mode-back" id="createHome" type="button">← 返回首页</button>
+    <section class="panel creator" aria-labelledby="create-title">
+      <h2 class="section-title" id="create-title">创建分享页面</h2>
+      <p class="section-note">在浏览器中制作横向演示文稿，导出为 PDF，即可分享或稍后上传。</p>
+      <div class="creator-toolbar">
+        <button class="secondary" id="addSlide" type="button">📄 添加页面</button>
+        <button class="secondary" id="addText" type="button">✏️ 添加文字</button>
+        <label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer" for="addImage">🖼️ 添加图片</label>
+        <input id="addImage" type="file" accept="image/*">
+        <button class="secondary" id="deleteItem" type="button">🗑️ 删除所选项目</button>
+        <button class="secondary" id="deleteSlide" type="button">🗑️ 删除页面</button>
+        <button class="secondary" id="saveDeck" type="button">💾 保存可编辑演示文稿</button>
+        <label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer" for="loadDeck">📂 打开可编辑演示文稿</label>
+        <input id="loadDeck" type="file" accept="application/json,.json">
+        <button class="primary" id="exportPdf" type="button">✅ 下载 PDF</button>
+      </div>
+      <div class="creator-layout">
+        <div>
+          <div class="slide-stage-wrap"><canvas id="slideCanvas" width="1280" height="720" aria-label="可编辑的横向页面"></canvas></div>
+          <div class="slide-nav"><button class="secondary" id="prevSlide" type="button">← 上一页</button><span id="slideCount">第 1 页，共 1 页</span><button class="secondary" id="nextSlide" type="button">下一页 →</button></div>
+        </div>
+        <aside class="inspector" aria-label="所选项目设置">
+          <label id="textOption">文字 <textarea id="itemText" placeholder="请选择一个文字项目"></textarea></label>
+          <label id="sizeOption">字号 <input id="itemSize" type="number" min="12" max="160" value="48"></label>
+          <label id="colorOption">文字颜色
+            <span class="color-palette" id="itemColor" role="group" aria-label="文字颜色选项">
+              <button class="color-swatch" type="button" data-color="#5e4f67" style="background:#5e4f67" aria-label="柔和紫（默认）" title="柔和紫（默认）"></button>
+              <button class="color-swatch" type="button" data-color="#2a2430" style="background:#2a2430" aria-label="近黑色" title="近黑色"></button>
+              <button class="color-swatch" type="button" data-color="#666666" style="background:#666666" aria-label="灰色" title="灰色"></button>
+              <button class="color-swatch" type="button" data-color="#1f3a5f" style="background:#1f3a5f" aria-label="藏青色" title="藏青色"></button>
+              <button class="color-swatch" type="button" data-color="#2878a0" style="background:#2878a0" aria-label="蓝色" title="蓝色"></button>
+              <button class="color-swatch" type="button" data-color="#3f7d4a" style="background:#3f7d4a" aria-label="绿色" title="绿色"></button>
+              <button class="color-swatch" type="button" data-color="#b64242" style="background:#b64242" aria-label="红色" title="红色"></button>
+              <button class="color-swatch" type="button" data-color="#c56a2d" style="background:#c56a2d" aria-label="橙色" title="橙色"></button>
+            </span>
+          </label>
+          <label id="widthOption">图片宽度 <input id="itemWidth" type="number" min="30" max="1280" value="360"></label>
+          <p class="creator-note">拖动项目可调整位置。拖动角上的方块可缩放，拖动上方的圆点可旋转。也可以使用右侧设置。</p>
+        </aside>
+      </div>
+      <p class="creator-status" id="creatorStatus" role="status" aria-live="polite">选择页面上的项目即可编辑。页面和图片会保留在此浏览器中，直到您保存或导出。</p>
+    </section>
+
+    </section>
+
+    <section class="app-mode" id="shareMode" hidden>
+    <button class="secondary mode-back" id="shareHome" type="button">← 返回首页</button>
     <section class="panel upload-panel" aria-labelledby="setup-title">
-      <h2 class="section-title" id="setup-title">Choose your PDFs</h2>
-      <p class="section-note">Pages from each file are shuffled, then woven together. The third PDF is optional; different page counts are fine.</p>
+      <h2 class="section-title" id="setup-title">选择 PDF 文件</h2>
+      <p class="section-note">每个文件中的页面会先分别打乱，再交替编排。第三份 PDF 可选，文件页数也可以不同。</p>
       <div class="upload-grid">
         <label class="drop" for="fileA">
-          <span class="file-icon">PDF</span><span class="file-copy"><strong>First PDF</strong><small>Choose a file from your device</small><span class="file-name" id="nameA">No file selected</span></span>
+          <span class="file-icon">PDF</span><span class="file-copy"><strong>第一份 PDF</strong><small>从设备中选择文件</small><span class="file-name" id="nameA">尚未选择文件</span></span>
           <input id="fileA" type="file" accept="application/pdf,.pdf">
         </label>
         <label class="drop" for="fileB">
-          <span class="file-icon">PDF</span><span class="file-copy"><strong>Second PDF</strong><small>Choose a file from your device</small><span class="file-name" id="nameB">No file selected</span></span>
+          <span class="file-icon">PDF</span><span class="file-copy"><strong>第二份 PDF</strong><small>从设备中选择文件</small><span class="file-name" id="nameB">尚未选择文件</span></span>
           <input id="fileB" type="file" accept="application/pdf,.pdf">
         </label>
         <label class="drop" for="fileC">
-          <span class="file-icon">PDF</span><span class="file-copy"><strong>Third PDF</strong><small>Optional · choose a file from your device</small><span class="file-name" id="nameC">No file selected</span></span>
+          <span class="file-icon">PDF</span><span class="file-copy"><strong>第三份 PDF</strong><small>可选 · 从设备中选择文件</small><span class="file-name" id="nameC">尚未选择文件</span></span>
           <input id="fileC" type="file" accept="application/pdf,.pdf">
         </label>
       </div>
       <div class="actions">
-        <label class="seed-field" for="seed">Random seed (1–999) <input id="seed" type="number" min="1" max="999" step="1" value="42"></label>
-        <button class="primary" id="shuffle">Shuffle pages</button>
-        <button class="secondary" id="randomSeed" type="button">Random seed</button>
+        <label class="seed-field" for="seed">随机种子（1–999）<input id="seed" type="number" min="1" max="999" step="1" value="42"></label>
+        <button class="primary" id="shuffle">打乱页面</button>
+        <button class="secondary" id="randomSeed" type="button">随机生成种子</button>
       </div>
       <p class="status" id="status" role="status" aria-live="polite"></p>
     </section>
 
-    <section class="panel viewer" id="viewer" aria-label="Shuffled PDF presentation" hidden>
-      <div class="viewer-top"><div class="viewer-heading"><button class="secondary" id="backToSetup" type="button">← Back</button><h2 class="viewer-title">Your woven sequence</h2></div><div class="counter" id="counter"></div></div>
+    <section class="panel viewer" id="viewer" aria-label="打乱后的 PDF 演示" hidden>
+      <div class="viewer-top"><div class="viewer-heading"><button class="secondary" id="backToSetup" type="button">← 返回设置</button><h2 class="viewer-title">页面混排顺序</h2></div><div class="counter" id="counter"></div></div>
       <div class="stage" id="stage">
-        <div class="empty" id="empty"><b>Your pages will appear here</b>Upload two PDFs, optionally add a third, and shuffle to begin.</div>
+        <div class="empty" id="empty"><b>页面将在此处显示</b>上传两份 PDF（也可添加第三份），然后打乱顺序即可开始。</div>
         <canvas id="pageCanvas" hidden></canvas>
-        <div class="up-next none" id="upNext"><div class="up-next-label"><span>UP NEXT</span></div><canvas id="nextCanvas"></canvas></div>
+        <div class="up-next none" id="upNext"><div class="up-next-label"><span>下一页</span></div><canvas id="nextCanvas"></canvas></div>
       </div>
-      <nav class="controls" aria-label="Page navigation">
-        <button class="secondary" id="previous" type="button">← Previous</button>
-        <button class="secondary" id="next" type="button">Next →</button>
+      <nav class="controls" aria-label="页面导航">
+        <button class="secondary" id="previous" type="button">← 上一页</button>
+        <button class="secondary" id="next" type="button">下一页 →</button>
       </nav>
-      <p class="hint">Use the arrow keys to move through the sequence.</p>
+      <p class="hint">使用键盘左右方向键切换页面。</p>
+    </section>
     </section>
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script>
     (() => {
       const $ = (id) => document.getElementById(id);
+      const slideCanvas = $('slideCanvas');
+      const slideCtx = slideCanvas.getContext('2d');
+      const DEFAULT_TEXT_COLOR = '#5e4f67';
+      let slides = [{ items: [] }];
+      let slideIndex = 0;
+      let selectedItem = null;
+      let dragOffset = null;
+      let gesture = null;
+      const imageCache = new Map();
+
+      function openMode(mode) {
+        $('home').hidden = true;
+        $('createMode').hidden = mode !== 'create';
+        $('shareMode').hidden = mode !== 'share';
+        document.body.classList.remove('presenting', 'creating');
+        if (mode === 'create') document.body.classList.add('creating');
+        $('viewer').hidden = true;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      $('openCreate').addEventListener('click', () => openMode('create'));
+      $('openShare').addEventListener('click', () => openMode('share'));
+      $('createHome').addEventListener('click', () => { $('home').hidden = false; $('createMode').hidden = true; document.body.classList.remove('creating'); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      $('shareHome').addEventListener('click', () => { $('home').hidden = false; $('shareMode').hidden = true; $('viewer').hidden = true; document.body.classList.remove('presenting'); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+      function activeSlide() { return slides[slideIndex]; }
+      function selectedObject() { return activeSlide().items.find((item) => item.id === selectedItem) || null; }
+      function editorStatus(message, error = false) {
+        $('creatorStatus').textContent = message;
+        $('creatorStatus').style.color = error ? '#a04032' : 'var(--muted)';
+      }
+      function loadImage(item) {
+        if (!imageCache.has(item.id)) {
+          const image = new Image();
+          image.src = item.src;
+          imageCache.set(item.id, image);
+        }
+        return imageCache.get(item.id);
+      }
+      function textRows(item) {
+        slideCtx.font = `${item.size || 48}px Arial, sans-serif`;
+        const rows = [];
+        for (const paragraph of String(item.text || '').split('\n')) {
+          let row = '';
+          for (const word of paragraph.split(/\s+/)) {
+            const candidate = row ? `${row} ${word}` : word;
+            if (row && slideCtx.measureText(candidate).width > 1160) { rows.push(row); row = word; }
+            else row = candidate;
+          }
+          rows.push(row);
+        }
+        return rows;
+      }
+      function itemBox(item) {
+        if (item.type === 'image') {
+          const image = loadImage(item);
+          const height = image.naturalWidth ? item.width * image.naturalHeight / image.naturalWidth : 180;
+          return { width: item.width, height };
+        }
+        const rows = textRows(item);
+        const width = Math.max(100, ...rows.map((line) => slideCtx.measureText(line).width));
+        return { width, height: Math.max(item.size || 48, rows.length * (item.size || 48) * 1.25) };
+      }
+      function itemCenter(item) {
+        const box = itemBox(item);
+        return { x: item.x + box.width / 2, y: item.y + box.height / 2 };
+      }
+      function pointInItemSpace(item, point, center = itemCenter(item)) {
+        const angle = -(item.rotation || 0) * Math.PI / 180;
+        const dx = point.x - center.x; const dy = point.y - center.y;
+        return { x: center.x + dx * Math.cos(angle) - dy * Math.sin(angle), y: center.y + dx * Math.sin(angle) + dy * Math.cos(angle) };
+      }
+      function drawSlide() {
+        slideCtx.setTransform(1, 0, 0, 1, 0, 0);
+        slideCtx.fillStyle = '#fff'; slideCtx.fillRect(0, 0, 1280, 720);
+        for (const item of activeSlide().items) {
+          const { width, height } = itemBox(item);
+          const center = { x: item.x + width / 2, y: item.y + height / 2 };
+          slideCtx.save();
+          slideCtx.translate(center.x, center.y);
+          slideCtx.rotate((item.rotation || 0) * Math.PI / 180);
+          slideCtx.translate(-center.x, -center.y);
+          if (item.type === 'text') {
+            slideCtx.fillStyle = item.color || '#2a2430';
+            slideCtx.font = `${item.size || 48}px Arial, sans-serif`;
+            slideCtx.textBaseline = 'top';
+            const lines = textRows(item);
+            lines.forEach((line, lineIndex) => slideCtx.fillText(line, item.x, item.y + lineIndex * (item.size || 48) * 1.25, 1200));
+          } else {
+            const image = loadImage(item);
+            if (image.complete && image.naturalWidth) slideCtx.drawImage(image, item.x, item.y, width, height);
+          }
+          if (item.id === selectedItem) {
+            slideCtx.save();
+            slideCtx.strokeStyle = '#705486'; slideCtx.fillStyle = '#fff'; slideCtx.lineWidth = 2; slideCtx.setLineDash([8, 5]);
+            slideCtx.strokeRect(item.x - 6, item.y - 6, width + 12, height + 12);
+            slideCtx.setLineDash([]);
+            const handleX = item.x + width + 6; const handleY = item.y + height + 6;
+            slideCtx.fillRect(handleX - 9, handleY - 9, 18, 18); slideCtx.strokeRect(handleX - 9, handleY - 9, 18, 18);
+            const rotateX = item.x + width / 2; const rotateY = item.y - 30;
+            slideCtx.beginPath(); slideCtx.moveTo(rotateX, item.y - 6); slideCtx.lineTo(rotateX, rotateY); slideCtx.stroke();
+            slideCtx.beginPath(); slideCtx.arc(rotateX, rotateY, 9, 0, Math.PI * 2); slideCtx.fill(); slideCtx.stroke();
+            slideCtx.restore();
+          }
+          slideCtx.restore();
+        }
+        $('slideCount').textContent = `第 ${slideIndex + 1} 页，共 ${slides.length} 页`;
+        $('prevSlide').disabled = slideIndex === 0;
+        $('nextSlide').disabled = slideIndex === slides.length - 1;
+        syncInspector();
+      }
+      function syncInspector() {
+        const item = selectedObject();
+        const textActive = item?.type === 'text';
+        const imageActive = item?.type === 'image';
+        $('itemText').disabled = !textActive;
+        $('itemSize').disabled = !textActive;
+        $('itemColor').disabled = !textActive;
+        $('itemWidth').disabled = !imageActive;
+        $('textOption').classList.toggle('disabled-option', !textActive);
+        $('sizeOption').classList.toggle('disabled-option', !textActive);
+        $('colorOption').classList.toggle('disabled-option', !textActive);
+        $('widthOption').classList.toggle('disabled-option', !imageActive);
+        const colorValue = item?.type === 'text' ? item.color : DEFAULT_TEXT_COLOR;
+        const palette = $('itemColor');
+        palette.querySelector('[data-saved-custom="true"]')?.remove();
+        const hasColor = [...palette.querySelectorAll('.color-swatch')].some((swatch) => swatch.dataset.color === colorValue);
+        if (textActive && !hasColor) {
+          const custom = document.createElement('button');
+          custom.type = 'button'; custom.className = 'color-swatch'; custom.dataset.color = colorValue; custom.dataset.savedCustom = 'true';
+          custom.style.background = colorValue; custom.setAttribute('aria-label', '已保存的自定义颜色'); custom.title = '已保存的自定义颜色';
+          palette.append(custom);
+        }
+        palette.querySelectorAll('.color-swatch').forEach((swatch) => {
+          swatch.disabled = !textActive;
+          swatch.setAttribute('aria-pressed', String(swatch.dataset.color === colorValue));
+        });
+        if (item?.type === 'text') { $('itemText').value = item.text; $('itemSize').value = item.size; }
+        if (item?.type === 'image') $('itemWidth').value = item.width;
+      }
+      function addEditorItem(item) { activeSlide().items.push(item); selectedItem = item.id; drawSlide(); }
+      $('addSlide').addEventListener('click', () => { slides.splice(slideIndex + 1, 0, { items: [] }); slideIndex++; selectedItem = null; drawSlide(); });
+      $('deleteSlide').addEventListener('click', () => {
+        if (slides.length === 1) { activeSlide().items = []; selectedItem = null; }
+        else { slides.splice(slideIndex, 1); slideIndex = Math.min(slideIndex, slides.length - 1); selectedItem = null; }
+        drawSlide();
+      });
+      $('prevSlide').addEventListener('click', () => { if (slideIndex > 0) { slideIndex--; selectedItem = null; drawSlide(); } });
+      $('nextSlide').addEventListener('click', () => { if (slideIndex < slides.length - 1) { slideIndex++; selectedItem = null; drawSlide(); } });
+      $('addText').addEventListener('click', () => addEditorItem({ id: crypto.randomUUID(), type: 'text', x: 100, y: 100, text: '在此输入文字', size: 48, color: DEFAULT_TEXT_COLOR }));
+      $('addImage').addEventListener('change', async (event) => {
+        const file = event.target.files[0]; if (!file) return;
+        const src = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); });
+        const image = new Image(); image.onload = () => {
+          const width = Math.min(520, image.naturalWidth, 1280);
+          const item = { id: crypto.randomUUID(), type: 'image', x: 100, y: 130, width, src, name: file.name };
+          imageCache.set(item.id, image); addEditorItem(item);
+        };
+        image.src = src; event.target.value = '';
+      });
+      $('deleteItem').addEventListener('click', () => { if (selectedItem) { activeSlide().items = activeSlide().items.filter((item) => item.id !== selectedItem); imageCache.delete(selectedItem); selectedItem = null; drawSlide(); } });
+      $('itemText').addEventListener('input', (event) => { const item = selectedObject(); if (item?.type === 'text') { item.text = event.target.value; drawSlide(); } });
+      $('itemSize').addEventListener('input', (event) => { const item = selectedObject(); if (item?.type === 'text') { item.size = Math.max(12, Math.min(160, Number(event.target.value) || 48)); drawSlide(); } });
+      $('itemColor').addEventListener('click', (event) => {
+        const swatch = event.target.closest('.color-swatch'); const item = selectedObject();
+        if (swatch && item?.type === 'text') { item.color = swatch.dataset.color; drawSlide(); }
+      });
+      $('itemWidth').addEventListener('input', (event) => { const item = selectedObject(); if (item?.type === 'image') { item.width = Math.max(30, Math.min(1280, Number(event.target.value) || 360)); drawSlide(); } });
+      function canvasPoint(event) { const rect = slideCanvas.getBoundingClientRect(); return { x: (event.clientX - rect.left) * 1280 / rect.width, y: (event.clientY - rect.top) * 720 / rect.height }; }
+      slideCanvas.addEventListener('pointerdown', (event) => {
+        const point = canvasPoint(event); const items = activeSlide().items;
+        const active = selectedObject();
+        if (active) {
+          const box = itemBox(active); const center = itemCenter(active); const local = pointInItemSpace(active, point, center);
+          const rotateHandle = { x: active.x + box.width / 2, y: active.y - 30 };
+          const resizeHandle = { x: active.x + box.width + 6, y: active.y + box.height + 6 };
+          if (Math.hypot(local.x - rotateHandle.x, local.y - rotateHandle.y) <= 18) {
+            const angle = Math.atan2(point.y - center.y, point.x - center.x);
+            gesture = { type: 'rotate', center, startAngle: angle, startRotation: active.rotation || 0 };
+            slideCanvas.setPointerCapture(event.pointerId); return;
+          }
+          if (Math.hypot(local.x - resizeHandle.x, local.y - resizeHandle.y) <= 20) {
+            gesture = { type: 'resize', center, initialBox: box, initialSize: active.size, initialWidth: active.width, initialRotation: active.rotation || 0 };
+            slideCanvas.setPointerCapture(event.pointerId); return;
+          }
+        }
+        selectedItem = [...items].reverse().find((item) => {
+          const box = itemBox(item); const local = pointInItemSpace(item, point);
+          return local.x >= item.x && local.y >= item.y && local.x <= item.x + box.width && local.y <= item.y + box.height;
+        })?.id || null;
+        const selected = selectedObject();
+        if (selected) {
+          const local = pointInItemSpace(selected, point);
+          dragOffset = { x: local.x - selected.x, y: local.y - selected.y };
+          gesture = { type: 'move' };
+        } else { dragOffset = null; gesture = null; }
+        slideCanvas.setPointerCapture(event.pointerId); drawSlide();
+      });
+      slideCanvas.addEventListener('pointermove', (event) => {
+        const item = selectedObject(); if (!gesture || !item) return;
+        const point = canvasPoint(event);
+        if (gesture.type === 'move') {
+          const local = pointInItemSpace(item, point);
+          item.x = Math.max(0, Math.min(1280 - itemBox(item).width, local.x - dragOffset.x));
+          item.y = Math.max(0, Math.min(720 - itemBox(item).height, local.y - dragOffset.y));
+        } else if (gesture.type === 'rotate') {
+          const angle = Math.atan2(point.y - gesture.center.y, point.x - gesture.center.x);
+          let delta = angle - gesture.startAngle;
+          if (delta > Math.PI) delta -= Math.PI * 2;
+          if (delta < -Math.PI) delta += Math.PI * 2;
+          item.rotation = gesture.startRotation + delta * 180 / Math.PI;
+        } else if (gesture.type === 'resize') {
+          const local = pointInItemSpace(item, point, gesture.center);
+          const startDistance = Math.hypot(gesture.initialBox.width, gesture.initialBox.height);
+          const ratio = Math.max(.25, Math.min(4, Math.hypot(local.x - item.x, local.y - item.y) / startDistance));
+          if (item.type === 'image') item.width = Math.max(30, Math.min(1280, gesture.initialWidth * ratio));
+          else item.size = Math.max(12, Math.min(160, gesture.initialSize * ratio));
+        }
+        drawSlide();
+      });
+      slideCanvas.addEventListener('pointerup', () => { dragOffset = null; gesture = null; });
+      slideCanvas.addEventListener('pointercancel', () => { dragOffset = null; gesture = null; });
+      $('saveDeck').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ format: 'page-weave-deck', version: 1, slides }, null, 2)], { type: 'application/json' });
+        downloadBlob(blob, 'page-weave-deck.json'); editorStatus('可编辑演示文稿已保存。请保留此 JSON 文件，以便之后继续编辑。');
+      });
+      $('loadDeck').addEventListener('change', async (event) => {
+        const file = event.target.files[0]; if (!file) return;
+        try { const data = JSON.parse(await file.text()); if (data.format !== 'page-weave-deck' || !Array.isArray(data.slides) || !data.slides.length) throw new Error('这不是有效的 Page Weave 演示文稿文件。'); slides = data.slides; slideIndex = 0; selectedItem = null; imageCache.clear(); drawSlide(); editorStatus('可编辑演示文稿已打开。'); }
+        catch (error) { editorStatus(error.message, true); }
+        event.target.value = '';
+      });
+      function downloadBlob(blob, filename) { const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = filename; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+      $('exportPdf').addEventListener('click', async () => {
+        if (!window.jspdf?.jsPDF) { editorStatus('PDF 导出组件无法加载，请检查网络连接并刷新页面。', true); return; }
+        $('exportPdf').disabled = true; editorStatus('正在生成 PDF…');
+        try {
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [1280, 720], hotfixes: ['px_scaling'] });
+          for (let i = 0; i < slides.length; i++) {
+            slideIndex = i; selectedItem = null; drawSlide();
+            await Promise.all(activeSlide().items.filter((item) => item.type === 'image').map((item) => loadImage(item).decode()));
+            drawSlide(); if (i) pdf.addPage([1280, 720], 'landscape');
+            pdf.addImage(slideCanvas.toDataURL('image/jpeg', .95), 'JPEG', 0, 0, 1280, 720);
+          }
+          slideIndex = Math.min(slideIndex, slides.length - 1); selectedItem = null; drawSlide(); pdf.save('page-weave-slides.pdf'); editorStatus(`已下载 ${slides.length} 页 PDF。准备分享时，可在下方上传该文件。`);
+        } catch (error) { editorStatus(`无法导出 PDF：${error.message}`, true); }
+        finally { $('exportPdf').disabled = false; }
+      });
+      drawSlide();
+
       const fileInputs = [$('fileA'), $('fileB'), $('fileC')];
       const names = [$('nameA'), $('nameB'), $('nameC')];
       const pdfs = [null, null, null];
@@ -150,7 +521,7 @@
       }
       fileInputs.forEach((input, i) => input.addEventListener('change', () => {
         const file = input.files[0];
-        names[i].textContent = file ? file.name : 'No file selected';
+        names[i].textContent = file ? file.name : '尚未选择文件';
         pdfs[i] = null;
         sequence = [];
         $('viewer').hidden = true;
@@ -210,7 +581,7 @@
         const entry = sequence[current];
         $('empty').hidden = true;
         $('pageCanvas').hidden = false;
-        $('counter').textContent = `Page ${current + 1} of ${sequence.length} · document ${entry.source + 1}, page ${entry.page}`;
+        $('counter').textContent = `第 ${current + 1} / ${sequence.length} 页 · 第 ${entry.source + 1} 份文件，第 ${entry.page} 页`;
         $('previous').disabled = current === 0;
         $('next').disabled = current === sequence.length - 1;
         $('upNext').classList.toggle('none', current >= sequence.length - 1);
@@ -223,19 +594,19 @@
             await paint(upcoming, $('nextCanvas'), 88, 58);
           }
         } catch (error) {
-          setStatus(`Could not render this page: ${error.message}`, true);
+          setStatus(`无法显示此页面：${error.message}`, true);
         }
       }
       $('shuffle').addEventListener('click', async () => {
-        if (!window.pdfjsLib) { setStatus('PDF.js could not load. Check your connection and refresh the page.', true); return; }
+        if (!window.pdfjsLib) { setStatus('PDF.js 无法加载，请检查网络连接并刷新页面。', true); return; }
         const seedInput = $('seed');
         const rawSeed = Number(seedInput.value);
         if (!Number.isInteger(rawSeed) || rawSeed < 1 || rawSeed > MAX_SEED) {
-          setStatus(`Enter a whole-number seed from 1 to ${MAX_SEED}.`, true); seedInput.focus(); return;
+          setStatus(`请输入 1 到 ${MAX_SEED} 之间的整数种子。`, true); seedInput.focus(); return;
         }
-        if (!fileInputs[0].files[0] || !fileInputs[1].files[0]) { setStatus('Choose a first and second PDF to get started. The third is optional.', true); return; }
+        if (!fileInputs[0].files[0] || !fileInputs[1].files[0]) { setStatus('请先选择第一份和第二份 PDF。第三份为可选项。', true); return; }
         $('shuffle').disabled = true;
-        setStatus('Reading your PDFs…');
+        setStatus('正在读取 PDF…');
         try {
           for (let i = 0; i < fileInputs.length; i++) {
             const file = fileInputs[i].files[0];
@@ -252,13 +623,13 @@
           $('viewer').hidden = false;
           document.body.classList.add('presenting');
           const pageCounts = pdfs.filter(Boolean).map((pdf) => pdf.numPages);
-          setStatus(`Ready · ${pageCounts.join(' + ')} pages across ${pageCounts.length} files · seed ${rawSeed}.`);
+          setStatus(`已就绪 · ${pageCounts.join(' + ')} 页，来自 ${pageCounts.length} 个文件 · 随机种子 ${rawSeed}。`);
           await new Promise(requestAnimationFrame);
           await showPage();
           $('viewer').scrollIntoView({ behavior: 'smooth', block: 'start' });
         } catch (error) {
           sequence = [];
-          setStatus(`Could not open a PDF. Make sure both files are valid and not password-protected. (${error.message})`, true);
+          setStatus(`无法打开 PDF。请确认文件有效且未设置密码。（${error.message}）`, true);
         } finally { $('shuffle').disabled = false; }
       });
       $('randomSeed').addEventListener('click', () => {
