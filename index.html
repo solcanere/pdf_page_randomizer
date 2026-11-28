@@ -187,7 +187,7 @@
         </div>
         <aside class="inspector" aria-label="所选项目设置">
           <label id="textOption">文字 <textarea id="itemText" placeholder="请选择一个文字项目"></textarea></label>
-          <label id="sizeOption">字号 <input id="itemSize" type="number" min="12" max="160" value="48"></label>
+          <label id="sizeOption">字号 <input id="itemSize" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="48" autocomplete="off"></label>
           <label id="colorOption">文字颜色
             <span class="color-palette" id="itemColor" role="group" aria-label="文字颜色选项">
               <button class="color-swatch" type="button" data-color="#5e4f67" style="background:#5e4f67" aria-label="柔和紫（默认）" title="柔和紫（默认）"></button>
@@ -200,7 +200,7 @@
               <button class="color-swatch" type="button" data-color="#c56a2d" style="background:#c56a2d" aria-label="橙色" title="橙色"></button>
             </span>
           </label>
-          <label id="widthOption">图片宽度 <input id="itemWidth" type="number" min="30" max="1280" value="360"></label>
+          <label id="widthOption">图片宽度 <input id="itemWidth" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="360" autocomplete="off"></label>
           <p class="creator-note">拖动项目可调整位置。拖动角上的方块可缩放，拖动上方的圆点可旋转。也可以使用右侧设置。</p>
         </aside>
       </div>
@@ -392,8 +392,11 @@
           swatch.disabled = !textActive;
           swatch.setAttribute('aria-pressed', String(swatch.dataset.color === colorValue));
         });
-        if (item?.type === 'text') { $('itemText').value = item.text; $('itemSize').value = item.size; }
-        if (item?.type === 'image') $('itemWidth').value = item.width;
+        if (item?.type === 'text') {
+          if (document.activeElement !== $('itemText')) $('itemText').value = item.text;
+          if (document.activeElement !== $('itemSize')) $('itemSize').value = item.size;
+        }
+        if (item?.type === 'image' && document.activeElement !== $('itemWidth')) $('itemWidth').value = item.width;
       }
       function addEditorItem(item) { activeSlide().items.push(item); selectedItem = item.id; drawSlide(); }
       $('addSlide').addEventListener('click', () => { slides.splice(slideIndex + 1, 0, { items: [] }); slideIndex++; selectedItem = null; drawSlide(); });
@@ -417,12 +420,28 @@
       });
       $('deleteItem').addEventListener('click', () => { if (selectedItem) { activeSlide().items = activeSlide().items.filter((item) => item.id !== selectedItem); imageCache.delete(selectedItem); selectedItem = null; drawSlide(); } });
       $('itemText').addEventListener('input', (event) => { const item = selectedObject(); if (item?.type === 'text') { item.text = event.target.value; drawSlide(); } });
-      $('itemSize').addEventListener('input', (event) => { const item = selectedObject(); if (item?.type === 'text') { item.size = Math.max(12, Math.min(160, Number(event.target.value) || 48)); drawSlide(); } });
+      $('itemSize').addEventListener('focus', (event) => event.target.select());
+      $('itemSize').addEventListener('blur', (event) => {
+        const item = selectedObject(); if (item?.type !== 'text') return;
+        const raw = event.target.value;
+        if (/^\d+$/.test(raw)) item.size = Math.max(12, Math.min(160, Number(raw)));
+        else event.target.value = String(item.size);
+        drawSlide();
+      });
+      $('itemSize').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); } });
       $('itemColor').addEventListener('click', (event) => {
         const swatch = event.target.closest('.color-swatch'); const item = selectedObject();
         if (swatch && item?.type === 'text') { item.color = swatch.dataset.color; drawSlide(); }
       });
-      $('itemWidth').addEventListener('input', (event) => { const item = selectedObject(); if (item?.type === 'image') { item.width = Math.max(30, Math.min(1280, Number(event.target.value) || 360)); drawSlide(); } });
+      $('itemWidth').addEventListener('focus', (event) => event.target.select());
+      $('itemWidth').addEventListener('blur', (event) => {
+        const item = selectedObject(); if (item?.type !== 'image') return;
+        const raw = event.target.value;
+        if (/^\d+$/.test(raw)) item.width = Math.max(30, Math.min(1280, Number(raw)));
+        else event.target.value = String(item.width);
+        drawSlide();
+      });
+      $('itemWidth').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); } });
       function canvasPoint(event) { const rect = slideCanvas.getBoundingClientRect(); return { x: (event.clientX - rect.left) * 1280 / rect.width, y: (event.clientY - rect.top) * 720 / rect.height }; }
       slideCanvas.addEventListener('pointerdown', (event) => {
         const point = canvasPoint(event); const items = activeSlide().items;

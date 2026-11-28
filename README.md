@@ -21,6 +21,7 @@ The app interface is in Simplified Chinese (`lang="zh-CN"`). Keep all new user-f
 - The **创建分享页面** editor uses a white 16:9 landscape canvas (1280 × 720 coordinate space).
 - Add pages, text items, and images. Drag items on the canvas; selected text can be edited, resized, and recolored from a small swatch palette in the inspector, and images can be resized. Items can be deleted.
 - Selected items show a corner resize handle and a rotation handle. Text resizing changes its font size; image resizing preserves its aspect ratio. Rotation is saved with the editable deck and included in PDF export.
+- Font size and image width are numeric text fields with a numeric keyboard hint; focusing selects the current value for easy replacement. Typing does not change the canvas. Commit with Enter or by leaving the field; font size is clamped to 12–160 and image width to 30–1280. Empty or nonnumeric entries revert to the current value.
 - **保存可编辑演示文稿** downloads a `page-weave-deck.json` file, and **打开可编辑演示文稿** restores one in this browser. This file is useful if the author wants to continue editing before PDF export.
 - **下载 PDF** exports the pages in order as a multi-page landscape PDF. Upload that PDF under **选择 PDF 文件** to include it in a later shuffled presentation.
 - The editor does not auto-save. Download the editable deck to preserve work between visits. Both the JSON deck and exported PDF are generated in-browser; there is no server-side storage.
@@ -82,6 +83,7 @@ Keep durable project context here so future Codex sessions can pick it up. Add d
 - **2026-11-27:** The sample PDFs under `resources/` are repository assets only; no code currently references them.
 - **2026-11-27:** The interface is Simplified Chinese. Keep new visible UI and accessibility text in Simplified Chinese.
 - **2026-11-27:** The editor supports canvas drag, corner resize, and rotation for text and image items. The right inspector stays synchronized with text size, color, and image width.
+- **2026-11-27:** Inspector font size and image width commit on Enter or blur so multi-digit values can be entered without changing the canvas mid-entry. Values are clamped to font size 12–160 and image width 30–1280; invalid entries revert.
 - **2026-11-27:** The app is considered complete for the currently requested scope; there are no known open items. Update this status when concrete follow-up work is requested or discovered.
 
 ## Making changes
